@@ -15,7 +15,7 @@ class AnswerSpan(BaseModel):
 
 class QARequest(BaseModel):
     """Question Answering request schema"""
-    context: str = Field(..., min_length=1, max_length=10000, description="Context passage")
+    context: str = Field(..., min_length=1, max_length=100000, description="Context passage")
     question: str = Field(..., min_length=1, max_length=500, description="Question to answer")
     top_k: Optional[int] = Field(default=1, ge=1, le=10, description="Maximum number of distinct answers to return")
     session_id: Optional[str] = Field(default=None, description="Conversation session ID for same passage grouping")

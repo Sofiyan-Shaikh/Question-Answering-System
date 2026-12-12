@@ -9,6 +9,7 @@ from ..services.history_service import history_service
 from ..auth import get_current_user
 
 router = APIRouter()
+MAX_PDF_BYTES = 25 * 1024 * 1024  # 25 MB upload limit
 
 
 @router.post("/predict", response_model=QAResponse)
@@ -73,6 +74,8 @@ async def predict_pdf_answer(
         file_bytes = await file.read()
         if len(file_bytes) == 0:
             raise HTTPException(status_code=400, detail="Uploaded PDF file is empty")
+        if len(file_bytes) > MAX_PDF_BYTES:
+            raise HTTPException(status_code=413, detail="Uploaded PDF exceeds 25 MB limit")
 
         result = pdf_service.answer_question_from_pdf(
             file_bytes=file_bytes,
@@ -193,6 +196,8 @@ async def extract_pdf_text(
         file_bytes = await file.read()
         if len(file_bytes) == 0:
             raise HTTPException(status_code=400, detail="Uploaded PDF file is empty")
+        if len(file_bytes) > MAX_PDF_BYTES:
+            raise HTTPException(status_code=413, detail="Uploaded PDF exceeds 25 MB limit")
 
         pages = pdf_service.extract_pdf_pages(file_bytes)
         combined_text = "\n\n".join(

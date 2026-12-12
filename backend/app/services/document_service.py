@@ -109,6 +109,17 @@ class DocumentService:
             "created_at": created_at
         }
 
+    def get_document_bytes(self, doc: Dict[str, Any]) -> Optional[bytes]:
+        """Read raw bytes of a stored document from disk."""
+        storage_path = doc.get("storage_path") if doc else None
+        if not storage_path or not os.path.exists(storage_path):
+            return None
+        try:
+            with open(storage_path, "rb") as f:
+                return f.read()
+        except OSError:
+            return None
+
     def get_document(self, doc_id: str, user_id: Optional[str] = None) -> Optional[Dict[str, Any]]:
         """Retrieve document record by ID (scoped to user if user_id is provided)"""
         with get_db_connection() as conn:

@@ -380,14 +380,20 @@ const Workspace: React.FC = () => {
         };
         setMessages((prev) => [...prev, assistantMsg]);
       }
-    } catch {
+    } catch (err: any) {
+      const detail = err?.response?.data?.detail;
+      const errorMessage = Array.isArray(detail)
+        ? detail.map((d: any) => d?.msg || JSON.stringify(d)).join('; ')
+        : typeof detail === 'string'
+        ? detail
+        : 'Unable to extract answer. Please check backend connection.';
       const assistantMsg: ChatMessage = {
         id: 'resp-' + Date.now(),
         role: 'assistant',
         mode,
         targetDocName: targetDoc,
         result: {
-          answer: 'Unable to extract answer. Please check backend connection.',
+          answer: errorMessage,
           is_answerable: false,
           confidence_score: 0.0,
           start_char: -1,
@@ -616,6 +622,11 @@ const Workspace: React.FC = () => {
                                 ? `${(msg.result.confidence_score * 100).toFixed(0)}% Match`
                                 : 'Answerable'}
                             </span>
+                          ) : msg.result?.model_version === 'error' ? (
+                            <span className="inline-flex items-center gap-1.5 text-rose-400 font-semibold text-[11px]">
+                              <span className="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+                              Request Failed
+                            </span>
                           ) : (
                             <span className="inline-flex items-center gap-1.5 text-amber-400 font-semibold text-[11px]">
                               <span className="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
@@ -710,6 +721,10 @@ const Workspace: React.FC = () => {
                               </div>
                             )}
                           </div>
+                        ) : msg.result?.model_version === 'error' ? (
+                          <p className="text-xs text-rose-300 italic">
+                            {msg.result.answer || 'Unable to extract answer. Please check backend connection.'}
+                          </p>
                         ) : (
                           <p className="text-xs text-slate-400 italic">
                             No answer supported by the context. The model abstained based on the SQuAD 2.0 null threshold.

@@ -118,7 +118,7 @@ def test_pdf_service_qa(sample_pdf_bytes):
 
 
 def test_api_predict_pdf(client, auth_headers, sample_pdf_bytes):
-    """Verify POST /api/v1/qa/predict-pdf endpoint."""
+    """Verify POST /api/v1/qa/predict-pdf and follow-up POST /api/v1/qa/predict-document."""
     files = {"file": ("tech_giants.pdf", sample_pdf_bytes, "application/pdf")}
     data = {"question": "Who founded Apple?", "top_k": 1}
 
@@ -130,6 +130,20 @@ def test_api_predict_pdf(client, auth_headers, sample_pdf_bytes):
     assert res["page_number"] == 1
     assert res["total_pages"] == 3
     assert res["filename"] == "tech_giants.pdf"
+    assert res.get("document_id")
+
+    # Follow-up question using stored document_id (no file re-upload)
+    followup = client.post(
+        "/api/v1/qa/predict-document",
+        headers=auth_headers,
+        json={"document_id": res["document_id"], "question": "Who founded Amazon?", "top_k": 1},
+    )
+    assert followup.status_code == 200
+    f_res = followup.json()
+    assert f_res["is_answerable"] is True
+    assert "Jeff Bezos" in f_res["answer"]
+    assert f_res["page_number"] == 2
+    assert f_res["document_id"] == res["document_id"]
 
 
 def test_api_extract_pdf_text(client, auth_headers, sample_pdf_bytes):
